@@ -1,0 +1,1748 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f6f1" />
+    <title>Chocolate Sales | Dashboard</title>
+    <style>
+      /* Variabel warna global; dipakai di CSS sebagai var(--nama). Ubah di sini untuk mengganti tema. */
+      :root {
+        color-scheme: light;
+        --ink: #29231f;
+        --muted: #827a73;
+        --paper: #f8f6f1;
+        --card: #fff;
+        --line: #eee9e2;
+        --brown: #573b2d;
+        --orange: #e58b52;
+        --gold: #efbd68;
+        --green: #60856c;
+        --shadow: 0 8px 26px rgba(60, 42, 30, 0.055);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          14px/1.5 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      /* GAYA DASAR: kerangka halaman (sidebar kiri + konten kanan), kartu, filter, KPI.
+         Catatan: beberapa selektor (mis. .kpis, .insights) muncul dua kali karena bagian 'layout satu paper'
+         di bawah sengaja menimpa gaya dasar. Aturan yang lebih bawah menang jika selektornya sama. */
+      .layout {
+        display: grid;
+        grid-template-columns: 228px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+      aside {
+        background: #30251f;
+        color: #f7f0e9;
+        padding: 28px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 38px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 8px;
+      }
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: #e7a36e;
+        font-size: 20px;
+      }
+      .brand strong {
+        display: block;
+        font-size: 15px;
+        letter-spacing: 0.01em;
+      }
+      .brand small {
+        color: #c6b8ad;
+        font-size: 11px;
+      }
+      .nav-label {
+        color: #a99a8f;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        padding: 0 12px;
+        text-transform: uppercase;
+      }
+      nav {
+        display: grid;
+        gap: 7px;
+      }
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #cbbeb3;
+        border-radius: 10px;
+        padding: 11px 12px;
+      }
+      .nav-item.active {
+        background: #49382f;
+        color: #fff;
+      }
+      .nav-icon {
+        width: 18px;
+        text-align: center;
+        font-size: 16px;
+      }
+      .side-note {
+        margin-top: auto;
+        padding: 14px;
+        border: 1px solid #55463e;
+        border-radius: 12px;
+        color: #c8bcb3;
+        font-size: 11px;
+      }
+      .side-note strong {
+        display: block;
+        color: #f5e8dc;
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      main {
+        min-width: 0;
+        padding: 32px clamp(20px, 4vw, 54px) 48px;
+      }
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+      .eyebrow {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 3px 0 0;
+        font-size: clamp(24px, 3vw, 31px);
+        letter-spacing: -0.045em;
+      }
+      .period-tag {
+        background: #eee7de;
+        color: #66574d;
+        border-radius: 99px;
+        padding: 8px 13px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: 12px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        margin-bottom: 20px;
+      }
+      .filter {
+        display: grid;
+        gap: 5px;
+        min-width: 145px;
+      }
+      .filter label {
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 650;
+      }
+      select {
+        appearance: none;
+        border: 1px solid #e8e2da;
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        padding: 9px 31px 9px 11px;
+        font: inherit;
+        outline: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237c7168' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 11px center;
+      }
+      select:focus {
+        border-color: var(--orange);
+        box-shadow: 0 0 0 3px #e58b5222;
+      }
+      .filter-hint {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 25px 0 12px;
+      }
+      .section-heading h2 {
+        margin: 0;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+      }
+      .section-heading span {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+      }
+      .kpi {
+        padding: 18px 19px;
+        min-height: 124px;
+      }
+      .kpi-top {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .kpi-icon {
+        display: grid;
+        place-items: center;
+        height: 29px;
+        width: 29px;
+        border-radius: 9px;
+        color: var(--brown);
+        background: #f3e8dd;
+        font-size: 14px;
+      }
+      .kpi-value {
+        margin-top: 13px;
+        font-size: clamp(20px, 2.2vw, 27px);
+        font-weight: 730;
+        letter-spacing: -0.045em;
+        font-variant-numeric: tabular-nums;
+      }
+      .kpi-foot {
+        color: var(--muted);
+        margin-top: 2px;
+        font-size: 10px;
+      }
+      .charts {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+        gap: 14px;
+      }
+      .chart-card {
+        min-width: 0;
+        padding: 19px;
+      }
+      .chart-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .chart-subtitle {
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .line-chart {
+        width: 100%;
+        height: 220px;
+        margin-top: 15px;
+        overflow: visible;
+      }
+      .axis-label {
+        fill: #958b82;
+        font:
+          10px ui-sans-serif,
+          system-ui,
+          sans-serif;
+      }
+      .chart-empty {
+        display: grid;
+        place-items: center;
+        height: 170px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .bars {
+        display: grid;
+        gap: 14px;
+        margin-top: 22px;
+      }
+      .bar-row {
+        display: grid;
+        grid-template-columns: minmax(70px, 1fr) minmax(70px, 2fr) auto;
+        gap: 10px;
+        align-items: center;
+        font-size: 11px;
+      }
+      .bar-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bar-track {
+        height: 8px;
+        overflow: hidden;
+        border-radius: 99px;
+        background: #f1eee9;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #d98b59, #efbd68);
+      }
+      .bar-value {
+        color: var(--muted);
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+      .lower-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        margin-top: 14px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: left;
+      }
+      th {
+        color: var(--muted);
+        font-size: 10px;
+        font-weight: 650;
+        padding: 8px 7px;
+        border-bottom: 1px solid var(--line);
+      }
+      td {
+        padding: 10px 7px;
+        border-bottom: 1px solid #f3f0ec;
+        font-size: 11px;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .rank {
+        display: inline-grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: #f5efe8;
+        color: #80634f;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .status {
+        min-height: 19px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .status.error {
+        color: #b34235;
+      }
+      .loading {
+        opacity: 0.58;
+        pointer-events: none;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 10px;
+        margin-top: 21px;
+        text-align: right;
+      }
+      @media (max-width: 980px) {
+        .layout {
+          grid-template-columns: 72px minmax(0, 1fr);
+        }
+        aside {
+          align-items: center;
+          padding: 24px 9px;
+        }
+        .brand {
+          padding: 0;
+        }
+        .brand-copy,
+        .nav-label,
+        .nav-text,
+        .side-note {
+          display: none;
+        }
+        nav {
+          width: 100%;
+        }
+        .nav-item {
+          justify-content: center;
+          padding: 12px 0;
+        }
+        .nav-icon {
+          font-size: 18px;
+        }
+      }
+      @media (max-width: 700px) {
+        main {
+          padding: 23px 15px 32px;
+        }
+        .topbar {
+          align-items: flex-start;
+        }
+        .period-tag {
+          font-size: 10px;
+          padding: 7px 9px;
+        }
+        .kpis {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+        .kpi {
+          padding: 14px;
+          min-height: 111px;
+        }
+        .charts,
+        .lower-grid {
+          grid-template-columns: 1fr;
+        }
+        .filter {
+          flex: 1 1 130px;
+        }
+        .filter-hint {
+          width: 100%;
+          margin: 2px 0 0;
+        }
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+      a.nav-item {
+        text-decoration: none;
+      }
+      input[type="date"] {
+        border: 1px solid #e8e2da;
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        padding: 8px 10px;
+        font: inherit;
+        outline: none;
+      }
+      input[type="date"]:focus {
+        border-color: var(--orange);
+      }
+      .btn {
+        border: 1px solid #e0d6cb;
+        background: #fff;
+        border-radius: 8px;
+        padding: 9px 14px;
+        font: inherit;
+        color: var(--brown);
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: #f3e8dd;
+      }
+      .kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .insights {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+      }
+      .insight {
+        padding: 14px 16px;
+        border-left: 4px solid var(--gold);
+      }
+      .insight.good {
+        border-left-color: var(--green);
+      }
+      .insight.warn {
+        border-left-color: #c8553d;
+      }
+      .insight h4 {
+        margin: 0 0 4px;
+        font-size: 12px;
+      }
+      .insight p {
+        margin: 0;
+        color: #5f564f;
+        font-size: 11px;
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .full {
+        margin-top: 14px;
+      }
+      .line-chart {
+        height: auto;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .legend i {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 3px;
+        margin-right: 5px;
+      }
+      .donut-wrap {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .donut-wrap svg {
+        width: 190px;
+        height: 190px;
+        flex: none;
+      }
+      .donut-legend {
+        display: grid;
+        gap: 8px;
+        font-size: 12px;
+        flex: 1;
+        min-width: 150px;
+      }
+      #map-box {
+        height: 330px;
+        margin-top: 12px;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #f1eee9;
+      }
+      .bar-track,
+      .bar-fill {
+        display: block;
+      }
+      .banner {
+        display: none;
+        background: #f7e1dc;
+        color: #7a2a1b;
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .note {
+        margin-top: 8px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .neg {
+        background: linear-gradient(90deg, #c8553d, #e58b52) !important;
+      }
+      @media (max-width: 700px) {
+        .grid2 {
+          grid-template-columns: 1fr;
+        }
+        .kpis {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      /* LAYOUT SATU PAPER: semua filter, KPI, dan grafik berada dalam satu kartu putih (.paper). */
+      .paper {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .paper .filters {
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .paper .kpis {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .paper .kpi {
+        background: #fff;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        min-height: 0;
+        padding: 14px 16px;
+      }
+      .paper .kpi-value {
+        font-size: clamp(16px, 1.65vw, 23px);
+        margin-top: 8px;
+      }
+      /* Grid 12 kolom untuk grafik. Kelas .s8 = lebar 8 kolom, .s4 = 4 kolom, dst.
+         gap 1px di atas latar abu = garis pemisah tipis antar grafik. */
+      .dash {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--line);
+      }
+      /* Satu kotak grafik di dalam grid. */
+      .tile {
+        background: #fff;
+        padding: 16px 18px;
+        min-width: 0;
+      }
+      .s12 {
+        grid-column: span 12;
+      }
+      .s8 {
+        grid-column: span 8;
+      }
+      .s5 {
+        grid-column: span 5;
+      }
+      .s4 {
+        grid-column: span 4;
+      }
+      .s3 {
+        grid-column: span 3;
+      }
+      .insights {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .insight {
+        background: #faf7f3;
+        border-radius: 10px;
+        border-left: 4px solid var(--gold);
+        padding: 12px 14px;
+      }
+      /* Gaya label angka (data label) pada grafik SVG; .halo = garis putih di tepi huruf agar terbaca. */
+      .dl {
+        font:
+          600 9px ui-sans-serif,
+          system-ui,
+          sans-serif;
+      }
+      .halo {
+        paint-order: stroke;
+        stroke: #fff;
+        stroke-width: 3px;
+        stroke-linejoin: round;
+      }
+      .map-svg {
+        display: block;
+        width: 100%;
+        background: #f4f1ec;
+        border-radius: 10px;
+      }
+      .scale {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .scale div {
+        flex: 1;
+        height: 9px;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #cfaf88, #3b2216);
+      }
+      .rk {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 16px;
+        margin-top: 10px;
+        font-size: 11px;
+      }
+      .rk div {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .rk i {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        flex: none;
+      }
+      .rk b {
+        margin-left: auto;
+        font-weight: 650;
+      }
+      /* Layar < 1100px: semua grafik menyusun ke bawah (1 kolom). */
+      @media (max-width: 1100px) {
+        .dash > .tile {
+          grid-column: span 12;
+        }
+        .paper .kpis {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 640px) {
+        .paper .kpis {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .rk {
+          grid-template-columns: 1fr;
+        }
+      }
+      /* ===== PEMBARUAN: header hero, KPI berwarna, layout grafik lebih lebar ===== */
+      /* Header (hero): latar cokelat bergradasi + dekorasi SVG di kanan */
+      .hero { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        padding: 24px 28px; margin-bottom: 18px; border-radius: 18px; color: #fff; box-shadow: var(--shadow);
+        background: linear-gradient(120deg, #2b190f 0%, #573b2d 55%, #8a5a3b 100%); }
+      .hero-art { position: absolute; right: 0; top: 0; height: 100%; width: 380px; pointer-events: none; }
+      .hero-text { position: relative; z-index: 1; }
+      .hero h1 { color: #fff; margin: 6px 0 12px; }
+      .hero .eyebrow { display: flex; align-items: center; gap: 9px; color: #efbd68; }
+      .hero .dot { width: 8px; height: 8px; border-radius: 50%; background: #efbd68; box-shadow: 0 0 0 4px rgba(239, 189, 104, 0.25); }
+      .hero-bar { width: 64px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #efbd68, #d9844c); }
+      .hero .period-tag { position: relative; z-index: 1; color: #fff; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.28); }
+      /* KPI: tiap kartu punya warna sendiri */
+      .paper .kpis { gap: 12px; padding: 14px 16px; background: #fff; }
+      .paper .kpi { border-radius: 14px; color: #fff; }
+      .paper .kpi .kpi-top { color: inherit; opacity: 0.9; }
+      .paper .kpi .kpi-icon { background: rgba(255, 255, 255, 0.22); color: inherit; }
+      .paper .kpi .kpi-value { color: inherit; white-space: nowrap; font-size: clamp(15px, 1.45vw, 22px); }
+      .kpi.k1 { background: linear-gradient(135deg, #573b2d, #7b5340); }
+      .kpi.k2 { background: linear-gradient(135deg, #d9844c, #e9a463); }
+      .kpi.k3 { background: linear-gradient(135deg, #efbd68, #f6d996); color: #3b2216; }
+      .kpi.k4 { background: linear-gradient(135deg, #4f7a5d, #7fa28a); }
+      .kpi.k5 { background: linear-gradient(135deg, #b9472f, #dd7a62); }
+      .kpi.k6 { background: linear-gradient(135deg, #8c7a6b, #b3a395); }
+      .s6 { grid-column: span 6; }
+      @media (max-width: 1280px) { .paper .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (max-width: 1100px) { .hero-art { opacity: 0.45; } }
+      /* ===== PEMBARUAN: sidebar tetap, slicer pilihan ganda, info pembuat ===== */
+      /* Sidebar menetap: sticky + tinggi 100% layar, jadi tidak ikut tergulung saat halaman di-scroll.
+         align-items:start pada grid diperlukan agar sidebar tidak 'ditarik' setinggi seluruh halaman. */
+      .layout { align-items: start; }
+      aside { position: sticky; top: 0; height: 100vh; box-sizing: border-box; overflow-y: auto; }
+      /* Slicer pilihan ganda (dropdown berisi kotak centang) */
+      .paper .filters { position: relative; z-index: 20; }
+      .ms { position: relative; }
+      .ms-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 150px; max-width: 230px;
+        border: 1px solid #e8e2da; border-radius: 8px; background: #fff; color: var(--ink); padding: 9px 11px; font: inherit; cursor: pointer; text-align: left; }
+      .ms-btn:focus, .ms.open .ms-btn { border-color: var(--orange); box-shadow: 0 0 0 3px #e58b5222; outline: none; }
+      .ms-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ms-caret { color: var(--muted); font-size: 11px; }
+      .ms-panel { display: none; position: absolute; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: 320px;
+        max-height: 320px; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 6px; z-index: 60;
+        box-shadow: 0 12px 32px rgba(48, 37, 31, 0.18); }
+      .ms.open .ms-panel { display: block; }
+      .ms-item { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+      .ms-item:hover { background: #f6efe8; }
+      .ms-item input { accent-color: #8c4a2f; }
+      .filter .ms-item { color: var(--ink); font-size: 12px; font-weight: 500; }
+      .ms-search { width: 100%; box-sizing: border-box; margin-bottom: 4px; padding: 7px 9px; border: 1px solid #e8e2da; border-radius: 6px; font: inherit; }
+      /* Info pembuat di sidebar */
+      .creator-name { display: block; color: #fff; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+      .creator-links { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+      .creator-links a { padding: 3px 10px; border-radius: 99px; background: #49382f; color: #f5e8dc; font-size: 11px; text-decoration: none; }
+      .creator-links a:hover { background: #e7a36e; color: #30251f; }
+      .creator a.contact { display: block; margin-top: 3px; color: #c8bcb3; font-size: 11px; text-decoration: none; word-break: break-all; }
+      .creator a.contact:hover { color: #fff; }
+      /* Judul baris KPI */
+      .kpi-heading { padding: 14px 18px 0; font-size: 13px; font-weight: 700; color: var(--ink); letter-spacing: 0.2px; }
+      .paper .kpis { padding-top: 10px; }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <!-- Sidebar kiri: logo + menu. Link '#tren' dst. menggulir ke grafik ber-id sama. -->
+      <aside aria-label="Navigasi dashboard">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">🍫</div>
+          <div class="brand-copy"><strong>FMCG Industry</strong><small>Sales intelligence</small></div>
+        </div>
+        <div>
+          <div class="nav-label">Workspace</div>
+          <nav>
+            <a class="nav-item active" href="#ringkasan"
+              ><span class="nav-icon">▦</span><span class="nav-text">Summary</span></a
+            >
+            <a class="nav-item" href="#tren"
+              ><span class="nav-icon">◷</span><span class="nav-text">Trend</span></a
+            >
+            <a class="nav-item" href="#diskon"
+              ><span class="nav-icon">%</span><span class="nav-text">Discount</span></a
+            >
+            <a class="nav-item" href="#toko"
+              ><span class="nav-icon">◇</span><span class="nav-text">Store</span></a
+            >
+            <a class="nav-item" href="#wilayah"
+              ><span class="nav-icon">⌖</span><span class="nav-text">Region</span></a
+            >
+            <a class="nav-item" href="#rekomendasi"
+              ><span class="nav-icon">✦</span><span class="nav-text">Recommendation</span></a
+            >
+          </nav>
+        </div>
+        <!-- INFO PEMBUAT. GANTI semua tanda "your-..." / email / nomor telepon di bawah dengan milik Anda. -->
+        <div class="side-note creator">
+          <strong>Created by</strong>
+          <span class="creator-name">Faiz Mustafid Amna</span>
+          <div class="creator-links">
+            <a href="https://www.linkedin.com/in/faizmustafidamna" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://github.com/mstafid" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://medium.com/@mstafid" target="_blank" rel="noopener noreferrer">Medium</a>
+          </div>
+          <a class="contact" href="mailto:amnamustafidfaiz@gmail.com">✉ amnamustafidfaiz@gmail.com</a>
+          <a class="contact" href="tel:+6281320058759">☎ +62 813-2005-8759</a>
+        </div>
+      </aside>
+      <!-- Area konten utama. -->
+      <main>
+        <!-- Judul halaman + label periode data. -->
+        <header class="topbar hero" id="ringkasan">
+          <!-- Dekorasi: kepingan batang cokelat bergaris + lingkaran lembut (murni hiasan, tidak berisi data) -->
+          <svg class="hero-art" viewBox="0 0 360 150" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+            <circle cx="318" cy="18" r="62" fill="rgba(239,189,104,.16)" />
+            <circle cx="236" cy="150" r="46" fill="rgba(217,132,76,.20)" />
+            <g transform="rotate(-14 230 78)">
+              <rect x="150" y="30" width="38" height="38" rx="7" fill="rgba(255,255,255,.09)" stroke="rgba(255,255,255,.24)" />
+              <rect x="192" y="30" width="38" height="38" rx="7" fill="rgba(255,255,255,.09)" stroke="rgba(255,255,255,.24)" />
+              <rect x="234" y="30" width="38" height="38" rx="7" fill="rgba(255,255,255,.09)" stroke="rgba(255,255,255,.24)" />
+              <rect x="276" y="30" width="38" height="38" rx="7" fill="rgba(255,255,255,.09)" stroke="rgba(255,255,255,.24)" />
+              <rect x="150" y="72" width="38" height="38" rx="7" fill="rgba(255,255,255,.09)" stroke="rgba(255,255,255,.24)" />
+              <rect x="192" y="72" width="38" height="38" rx="7" fill="rgba(255,255,255,.09)" stroke="rgba(255,255,255,.24)" />
+              <rect x="234" y="72" width="38" height="38" rx="7" fill="rgba(255,255,255,.09)" stroke="rgba(255,255,255,.24)" />
+              <rect x="276" y="72" width="38" height="38" rx="7" fill="rgba(255,255,255,.09)" stroke="rgba(255,255,255,.24)" />
+            </g>
+          </svg>
+          <div class="hero-text">
+            <div class="eyebrow"><span class="dot"></span>Revenue, Profit and Margin Overview</div>
+            <h1>Chocolate Sales Performance Dashboard</h1>
+            <div class="hero-bar"></div>
+          </div>
+          <div class="period-tag" id="period-tag">Memuat periode…</div>
+        </header>
+        <!-- Banner merah: muncul otomatis bila server mati / ada error. Disembunyikan secara default. -->
+        <div class="banner" id="banner" role="alert"></div>
+
+        <!-- PAPER: satu kartu besar berisi slicer, KPI, dan semua grafik. -->
+        <div class="paper">
+          <!-- SLICER: 4 slicer PILIHAN GANDA (Category, Brand, City, Store type; centang lebih dari satu) + rentang tanggal + Reset. Id seperti 'ms-category' dibaca JavaScript. -->
+          <section class="filters" aria-label="Slicer">
+            <div class="filter ms" id="ms-category">
+              <label>Category</label>
+              <button type="button" class="ms-btn" aria-haspopup="true"><span class="ms-text">All</span><span class="ms-caret">▾</span></button>
+              <div class="ms-panel"></div>
+            </div>
+            <div class="filter ms" id="ms-brand">
+              <label>Brand</label>
+              <button type="button" class="ms-btn" aria-haspopup="true"><span class="ms-text">All</span><span class="ms-caret">▾</span></button>
+              <div class="ms-panel"></div>
+            </div>
+            <div class="filter ms" id="ms-city">
+              <label>City</label>
+              <button type="button" class="ms-btn" aria-haspopup="true"><span class="ms-text">All</span><span class="ms-caret">▾</span></button>
+              <div class="ms-panel"></div>
+            </div>
+            <div class="filter ms" id="ms-store_type">
+              <label>Store type</label>
+              <button type="button" class="ms-btn" aria-haspopup="true"><span class="ms-text">All</span><span class="ms-caret">▾</span></button>
+              <div class="ms-panel"></div>
+            </div>
+            <div class="filter">
+              <label for="date_from">Start Date</label><input type="date" id="date_from" />
+            </div>
+            <div class="filter"><label for="date_to">End Date</label><input type="date" id="date_to" /></div>
+            <button class="btn" id="reset" type="button">Reset</button>
+            <div class="filter-hint" id="record-count" role="status"></div>
+          </section>
+
+          <!-- 6 KPI. Angkanya diisi JavaScript lewat id k-revenue, k-orders, dst. -->
+          <!-- Judul baris KPI -->
+        <div class="kpi-heading">Key Performance Indicator</div>
+        <section class="kpis" aria-label="Key Performance Indicator">
+            <article class="kpi k1">
+              <div class="kpi-top"><span>Total Revenue</span><span class="kpi-icon">↗</span></div>
+              <div class="kpi-value" id="k-revenue">—</div>
+            </article>
+            <article class="kpi k2">
+              <div class="kpi-top"><span>Total Orders</span><span class="kpi-icon">▤</span></div>
+              <div class="kpi-value" id="k-orders">—</div>
+            </article>
+            <article class="kpi k3">
+              <div class="kpi-top"><span>Total Quantity</span><span class="kpi-icon">▦</span></div>
+              <div class="kpi-value" id="k-quantity">—</div>
+            </article>
+            <article class="kpi k4">
+              <div class="kpi-top"><span>Profit Margin</span><span class="kpi-icon">%</span></div>
+              <div class="kpi-value" id="k-margin">—</div>
+            </article>
+            <article class="kpi k5">
+              <div class="kpi-top"><span>Total Profit</span><span class="kpi-icon">◈</span></div>
+              <div class="kpi-value" id="k-profit">—</div>
+            </article>
+            <article class="kpi k6">
+              <div class="kpi-top"><span>Avg Order Value</span><span class="kpi-icon">⌁</span></div>
+              <div class="kpi-value" id="k-aov">—</div>
+            </article>
+          </section>
+
+          <!-- Grid grafik. Tiap <article class='tile'> = satu grafik; <div id='...-chart'> adalah tempat JavaScript menggambar. -->
+          <section class="dash">
+            <!-- Grafik 1: Monthly Revenue & Profit Trend (line + area) -->
+            <article class="tile s12" id="tren">
+              <h3 class="chart-title">Monthly Revenue & Profit Trend</h3>
+              <div class="legend">
+                <span><i style="background: #d9844c"></i>Revenue</span
+                ><span><i style="background: #573b2d"></i>Profit</span>
+              </div>
+              <div id="monthly-chart"></div>
+            </article>
+            <!-- Grafik 2: Profit by Product Category (bar) -->
+            <article class="tile s4">
+              <h3 class="chart-title">Profit by Product Category</h3>
+              <div class="chart-subtitle"></div>
+              <div id="category-chart"></div>
+            </article>
+            <!-- Grafik 3: Loyalty vs Non-Loyalty (grouped bar) -->
+            <article class="tile s4">
+              <h3 class="chart-title">Loyalty vs Non-Loyalty Customer</h3>
+              <div class="legend">
+                <span><i style="background: #efbd68"></i>Revenue</span
+                ><span><i style="background: #573b2d"></i>Profit</span>
+              </div>
+              <div id="loyalty-chart"></div>
+            </article>
+            <!-- Grafik 7: Revenue by Store Type (donut) -->
+            <article class="tile s4">
+              <h3 class="chart-title">Revenue by Store Type</h3>
+              <div id="type-chart"></div>
+            </article>
+            <!-- Grafik 8: Discount vs Profit (bar sum profit + line average profit) -->
+            <article class="tile s6" id="diskon">
+              <h3 class="chart-title">Discount vs Profit (Sum & Average)</h3>
+              <div class="chart-subtitle" id="disc-sub"></div>
+<div class="legend"><span><i style="background:#573b2d"></i>Sum profit</span><span><i style="background:#d9844c;border-radius:50%"></i>Average profit</span></div>
+              <div id="disc-chart"></div>
+            </article>
+            <!-- Grafik 6: Revenue by Age Group (bar) -->
+            <article class="tile s6">
+              <h3 class="chart-title">Revenue by Age Group</h3>
+              <div class="chart-subtitle"></div>
+              <div id="age-chart"></div>
+            </article>
+            <!-- Grafik 4: Stores by Profit (horizontal stacked bar) -->
+            <article class="tile s6" id="toko">
+              <h3 class="chart-title">Stores and Category by Profit</h3>
+              <div class="chart-subtitle" id="store-sub">Top 10 stores</div>
+              <div class="legend" id="store-legend"></div>
+              <div id="store-chart"></div>
+            </article>
+            <!-- Grafik 5: Revenue by City (area gradasi / treemap) -->
+            <article class="tile s6" id="wilayah">
+              <h3 class="chart-title">Revenue by City</h3>
+              <div class="chart-subtitle">
+              </div>
+              <div id="map-chart"></div>
+              <div class="note" id="map-note"></div>
+            </article>
+            <!-- Insights & Recommendations: kartu dibuat otomatis oleh server (make_insights di Python) -->
+            <article class="tile s12" id="rekomendasi">
+              <h3 class="chart-title">Insights and Recommendations</h3>
+              <div class="chart-subtitle">Automatically calculated from filtered data</div>
+              <div class="insights" id="insights"></div>
+            </article>
+</section>
+        </div>
+        <footer>
+          Sumber:
+          <a
+            href="https://www.kaggle.com/datasets/ssssws/chocolate-sales-dataset-2023-2024?resource=download&select=stores.csv"
+            target="_blank"
+            >Data from Kaggle</a
+          >
+        </footer>
+      </main>
+    </div>
+    <!-- JAVASCRIPT: mengambil data dari server (/api/dashboard) lalu menggambar semua grafik sebagai SVG. -->
+    <script>
+      // $('x') = singkatan document.getElementById('x'): ambil elemen HTML berdasarkan id. '=>' = arrow function (fungsi ringkas).
+      const $ = (id) => document.getElementById(id);
+      // Namespace khusus SVG; wajib dipakai saat membuat elemen SVG lewat JavaScript.
+      const NS = "http://www.w3.org/2000/svg";
+      // Intl.NumberFormat = pemformat angka bawaan browser. Locale 'en-US' menghasilkan 1,253,286 (koma ribuan).
+      const nf = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+      // notation: 'compact' mengubah 32400 menjadi '32.4K'.
+      const cmp = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+      // Format dolar penuh: 1253286 -> $1,253,286. Math.abs = nilai mutlak; angka negatif diberi '-' di depan.
+      // Bentuk 'kondisi ? A : B' = jika kondisi benar pakai A, jika tidak B.
+      const usd = (v) =>
+        (v < 0 ? "-" : "") + "$" + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
+      // Format dolar dengan 2 desimal, mis. $62.66.
+      const usd2 = (v) =>
+        (v < 0 ? "-" : "") +
+        "$" +
+        Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      // Format dolar singkat, mis. $32.4K (untuk label sumbu).
+      const usdc = (v) => (v < 0 ? "-" : "") + "$" + cmp.format(Math.abs(v));
+      // Format persen: 25.2 -> '25.2%'. (v || 0) = pakai 0 bila v kosong.
+      const pf = (v) => (v || 0).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "%";
+      // Pilih bentuk label: angka penuh bila muat di ruang 'slot' (piksel), kalau tidak format singkat. 5.6 = perkiraan lebar 1 huruf.
+      const lab = (v, slot) => (usd(v).length * 5.6 <= slot ? usd(v) : usdc(v));
+      // fit(v, slot): angka penuh jika muat di ruang 'slot' (px), kalau tidak format singkat; '' (kosong) jika keduanya tidak muat.
+      const fit = (v, slot) => {
+        let s = usd(v);
+        if (s.length * 5.6 <= slot) return s;
+        s = usdc(v);
+        return s.length * 5.6 <= slot ? s : "";
+      };
+      // Palet warna untuk segmen/donut, dan TXT = warna tulisan agar terbaca di atas masing-masing warna.
+      const COLORS = ["#573b2d", "#d9844c", "#efbd68", "#60856c", "#a99a8f", "#c8553d"];
+      const TXT = ["#fff", "#fff", "#29231f", "#fff", "#fff", "#fff"];
+      // Id dropdown filter (cocok dengan id 'category-filter', dst. di HTML).
+      const SLICERS = ["category", "brand", "city", "store_type"];
+      // Penanda status: activeRequest = nomor permintaan terakhir (jawaban lama yang datang telat diabaikan),
+      // paintToken = nomor proses menggambar, timer/rt = penunda, lastData = data terakhir (untuk menggambar ulang saat layar diubah).
+      let activeRequest = 0,
+        paintToken = 0,
+        timer,
+        rt,
+        firstLoad = true,
+        lastData = null,
+        geoPromise = null;
+
+      // Pembuat elemen SVG. Contoh: el('rect', {x: 10, width: 50}, 'teks') -> <rect x=10 width=50>teks</rect>.
+      function el(tag, attrs = {}, text) {
+        const e = document.createElementNS(NS, tag);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        if (text != null) e.textContent = text;
+        return e;
+      }
+      // Lebar kontainer grafik (piksel) agar grafik selalu pas; 'm' = lebar minimum.
+      const wOf = (c, m = 280) => Math.max(c.clientWidth || 0, m);
+      // Tampilkan pesan (mis. 'Tidak ada data') di dalam kartu grafik.
+      function msg(c, text) {
+        c.replaceChildren();
+        const d = document.createElement("div");
+        d.className = "chart-empty";
+        d.textContent = text;
+        c.append(d);
+      }
+      // Penjaga sebelum menggambar: kembalikan true (hentikan grafik) bila kolom tidak ada atau data kosong; false = lanjut menggambar.
+      function guard(c, rows, col) {
+        if (rows == null) {
+          msg(c, `Kolom '${col}' tidak ditemukan di CSV.`);
+          return true;
+        }
+        if (!rows.length) {
+          msg(c, "Tidak ada data untuk filter ini.");
+          return true;
+        }
+        c.replaceChildren();
+        return false;
+      }
+      // Potong teks yang terlalu panjang dan tambahkan '…'.
+      const trunc = (s, n) => (s.length > n ? s.slice(0, Math.max(n - 1, 1)) + "…" : s);
+      // Campur dua warna hex (a menuju b) sebesar t (0..1). Dipakai untuk gradasi warna.
+      function mix(a, b, t) {
+        const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
+          A = p(a),
+          B = p(b);
+        return (
+          "#" +
+          A.map((v, i) =>
+            Math.round(v + (B[i] - v) * t)
+              .toString(16)
+              .padStart(2, "0"),
+          ).join("")
+        );
+      }
+      // Gambar garis bantu horizontal dan label sumbu Y (nilai dolar singkat).
+      function grid(svg, L, R, T, h, max, min, W) {
+        for (let i = 0; i <= 3; i++) {
+          const y = T + (i * h) / 3,
+            v = max - (i * (max - min)) / 3;
+          svg.append(
+            el("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "#f0ece7" }),
+            el(
+              "text",
+              { x: L - 6, y: y + 3, "text-anchor": "end", class: "axis-label" },
+              usdc(Math.abs(v) < 1e-9 ? 0 : v),
+            ),
+          );
+        }
+      }
+
+      // Isi 6 kartu KPI di bagian atas.
+      function renderKpis(t) {
+        $("k-revenue").textContent = usd(t.revenue);
+        $("k-orders").textContent = nf.format(t.orders);
+        $("k-quantity").textContent = nf.format(t.quantity);
+        $("k-margin").textContent = pf(t.profit_margin);
+        $("k-profit").textContent = usd(t.profit);
+        $("k-aov").textContent = usd2(t.average_order_value);
+      }
+      // Tampilkan kartu temuan & rekomendasi yang dihitung server.
+      function renderInsights(rows) {
+        const c = $("insights");
+        c.replaceChildren();
+        if (!rows.length) {
+          const a = document.createElement("article");
+          a.className = "insight";
+          a.textContent = "Belum cukup data untuk menghasilkan temuan.";
+          c.append(a);
+          return;
+        }
+        rows.forEach((r) => {
+          const a = document.createElement("article");
+          a.className = "insight " + r.type;
+          const h = document.createElement("h4"),
+            p = document.createElement("p");
+          h.textContent = r.title;
+          p.textContent = r.text;
+          a.append(h, p);
+          c.append(a);
+        });
+      }
+
+      // GRAFIK 1 - Tren bulanan: dua garis + area gradasi. SEMUA titik diberi label angka.
+      // Jika jarak antar titik (slot) terlalu sempit untuk teks mendatar, label diputar vertikal (rotate -90) agar tidak bertumpuk.
+      // sx(i)/sy(v) = rumus mengubah data (indeks, dolar) menjadi koordinat piksel.
+      function renderLine(rows) {
+        const c = $("monthly-chart");
+        if (guard(c, rows, "order_date")) return;
+        const W = wOf(c, 420), H = 340, L = 62, R = 24, B = 30, w = W - L - R;
+        const slot = rows.length > 1 ? w / (rows.length - 1) : w;
+        const widest = Math.max(...rows.flatMap((r) => [usd(r.revenue).length, usd(r.profit).length])) * 5.6 + 6;
+        const rot = slot < widest + 4;
+        const T = rot ? widest + 16 : 30, h = H - T - B;
+        const max = Math.max(...rows.map((r) => Math.max(r.revenue, r.profit)), 1);
+        const min = Math.min(0, ...rows.map((r) => r.profit)), rng = max - min || 1;
+        const sx = (i) => (rows.length === 1 ? L + w / 2 : L + (i * w) / (rows.length - 1));
+        const sy = (v) => T + ((max - v) / rng) * h;
+        const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "line-chart" });
+        const defs = el("defs");
+        [["gRev", "#d9844c", 0.45], ["gPro", "#573b2d", 0.35]].forEach(([id, col, o]) => {
+          const g = el("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+          g.append(el("stop", { offset: "0%", "stop-color": col, "stop-opacity": o }), el("stop", { offset: "100%", "stop-color": col, "stop-opacity": 0.03 }));
+          defs.append(g);
+        });
+        svg.append(defs);
+        grid(svg, L, R, T, h, max, min, W);
+        const base = sy(0);
+        const series = [["revenue", "#d9844c", "url(#gRev)"], ["profit", "#573b2d", "url(#gPro)"]];
+        series.forEach(([k, , fill]) => {
+          const line = rows.map((r, i) => `${i ? "L" : "M"}${sx(i)},${sy(r[k])}`).join(" ");
+          svg.append(el("path", { d: `${line} L${sx(rows.length - 1)},${base} L${sx(0)},${base} Z`, fill, stroke: "none" }));
+        });
+        series.forEach(([k, col]) => {
+          svg.append(el("path", { d: rows.map((r, i) => `${i ? "L" : "M"}${sx(i)},${sy(r[k])}`).join(" "), fill: "none", stroke: col, "stroke-width": 2.5, "stroke-linejoin": "round" }));
+          rows.forEach((r, i) => {
+            const x = sx(i), y = sy(r[k]);
+            const dot = el("circle", { cx: x, cy: y, r: 3, fill: "#fff", stroke: col, "stroke-width": 2 });
+            dot.append(el("title", {}, `${r.label}\nRevenue ${usd(r.revenue)}\nProfit ${usd(r.profit)}`));
+            svg.append(dot);
+            if (rot) svg.append(el("text", { x: x + 3, y: y - 8, class: "dl halo", fill: col, transform: `rotate(-90 ${x + 3} ${y - 8})` }, usd(r[k])));
+            else svg.append(el("text", { x, y: y - 8, "text-anchor": i === 0 ? "start" : i === rows.length - 1 ? "end" : "middle", class: "dl halo", fill: col }, usd(r[k])));
+          });
+        });
+        const xs = Math.max(1, Math.ceil(rows.length / Math.max(w / 62, 1)));
+        rows.forEach((r, i) => { if (i % xs === 0) svg.append(el("text", { x: sx(i), y: H - 8, "text-anchor": "middle", class: "axis-label" }, r.label)); });
+        c.append(svg);
+      }
+
+      // Grafik batang vertikal serbaguna: dipakai untuk Profit per Kategori dan Revenue per Usia.
+      // Jika batang sempit, label angka diputar vertikal (rotate) supaya angka penuh tetap terbaca.
+      function renderVBar(id, rows, key, col, needCol) {
+        const c = $(id);
+        if (guard(c, rows, needCol)) return;
+        const W = wOf(c, 240),
+          H = 280,
+          L = 48,
+          R = 8,
+          B = 56,
+          w = W - L - R,
+          bw = w / rows.length;
+        const vals = rows.map((r) => r[key]);
+        const rot = vals.some((v) => usd(v).length * 5.6 > bw - 4),
+          T = rot ? Math.max(...vals.map((v) => usd(v).length)) * 5.6 + 16 : 20,
+          h = H - T - B;
+        const max = Math.max(...vals, 0),
+          min = Math.min(...vals, 0),
+          rng = max - min || 1,
+          y0 = T + (max / rng) * h;
+        const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "line-chart" });
+        grid(svg, L, R, T, h, max, min, W);
+        svg.append(el("line", { x1: L, x2: W - R, y1: y0, y2: y0, stroke: "#cfc6bd" }));
+        const tilt = bw < 56 && rows.some((r) => r.label.length > 3);
+        rows.forEach((r, i) => {
+          const v = r[key],
+            bh = (Math.abs(v) / rng) * h,
+            x = L + i * bw,
+            cx = x + bw / 2;
+          const bar = el("rect", {
+            x: x + bw * 0.15,
+            y: v >= 0 ? y0 - bh : y0,
+            width: bw * 0.7,
+            height: Math.max(bh, 1),
+            rx: 3,
+            fill: v >= 0 ? col : "#c8553d",
+          });
+          bar.append(el("title", {}, `${r.label}: ${usd(v)}`));
+          svg.append(bar);
+          if (v >= 0 && rot) {
+            const ty = y0 - bh - 5;
+            svg.append(
+              el(
+                "text",
+                { x: cx + 3, y: ty, class: "dl", fill: "#29231f", transform: `rotate(-90 ${cx + 3} ${ty})` },
+                usd(v),
+              ),
+            );
+          } else
+            svg.append(
+              el(
+                "text",
+                {
+                  x: cx,
+                  y: v >= 0 ? y0 - bh - 5 : y0 + bh + 11,
+                  "text-anchor": "middle",
+                  class: "dl",
+                  fill: v >= 0 ? "#29231f" : "#c8553d",
+                },
+                lab(v, bw),
+              ),
+            );
+          const ty = H - B + 14;
+          svg.append(
+            el(
+              "text",
+              {
+                x: cx,
+                y: ty,
+                "text-anchor": tilt ? "end" : "middle",
+                class: "axis-label",
+                transform: tilt ? `rotate(-35 ${cx} ${ty})` : "",
+              },
+              trunc(r.label, tilt ? 14 : Math.floor(bw / 5.6)),
+            ),
+          );
+        });
+        c.append(svg);
+      }
+
+      // GRAFIK 3 - Grouped bar: tiap kelompok (member / non-member) punya 2 batang: revenue dan profit.
+      function renderLoyalty(rows) {
+        const c = $("loyalty-chart");
+        if (guard(c, rows, "loyalty_member")) return;
+        const W = wOf(c, 260),
+          H = 280,
+          L = 52,
+          R = 8,
+          T = 22,
+          B = 46,
+          w = W - L - R,
+          h = H - T - B;
+        const max = Math.max(...rows.flatMap((r) => [r.revenue, r.profit]), 1);
+        const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "line-chart" });
+        grid(svg, L, R, T, h, max, 0, W);
+        const gw = w / rows.length,
+          bw = Math.min(gw * 0.4, 90);
+        rows.forEach((r, i) => {
+          const x = L + i * gw + (gw - 2 * bw - 6) / 2;
+          [
+            ["revenue", "#efbd68"],
+            ["profit", "#573b2d"],
+          ].forEach(([k, col], j) => {
+            const bh = (Math.max(r[k], 0) / max) * h,
+              bx = x + j * (bw + 6);
+            const bar = el("rect", { x: bx, y: T + h - bh, width: bw, height: bh, rx: 3, fill: col });
+            bar.append(el("title", {}, `${r.label}\n${k}: ${usd(r[k])}`));
+            svg.append(bar);
+            svg.append(
+              el(
+                "text",
+                { x: bx + bw / 2, y: T + h - bh - 5, "text-anchor": "middle", class: "dl", fill: "#29231f" },
+                lab(r[k], bw + 8),
+              ),
+            );
+          });
+          svg.append(
+            el(
+              "text",
+              {
+                x: L + i * gw + gw / 2,
+                y: H - 22,
+                "text-anchor": "middle",
+                class: "axis-label",
+                "font-weight": 700,
+              },
+              r.label,
+            ),
+          );
+          svg.append(
+            el(
+              "text",
+              { x: L + i * gw + gw / 2, y: H - 8, "text-anchor": "middle", class: "axis-label" },
+              r.customers == null ? "" : `${nf.format(r.customers)} customers`,
+            ),
+          );
+        });
+        c.append(svg);
+      }
+
+      // GRAFIK 4 - Batang horizontal ditumpuk per kategori; angka tiap segmen di dalam batang (jika muat) dan total di ujung batang.
+      function renderStores(rows, keys) {
+        const c = $("store-chart"), lg = $("store-legend");
+        lg.replaceChildren();
+        if (guard(c, rows, "store_name")) return;
+        const stacked = keys && keys.length, parts = (r) => (stacked ? r.parts : [r.profit]);
+        const W = wOf(c, 300), rowH = 30, L = 92, T = 6, B = 22, H = T + B + rows.length * rowH;
+        const R = Math.max(66, Math.max(...rows.map((r) => usd(r.profit).length)) * 5.8 + 12), w = W - L - R;
+        let max = 0, min = 0;
+        rows.forEach((r) => { let p = 0, n = 0; parts(r).forEach((v) => (v >= 0 ? (p += v) : (n += v))); max = Math.max(max, p); min = Math.min(min, n); });
+        const rng = max - min || 1, sx = (v) => L + ((v - min) / rng) * w;
+        const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "line-chart" });
+        for (let i = 0; i <= 3; i++) {
+          const v = min + (i * rng) / 3, x = sx(v);
+          svg.append(el("line", { x1: x, x2: x, y1: T, y2: H - B, stroke: "#f0ece7" }), el("text", { x, y: H - 8, "text-anchor": "middle", class: "axis-label" }, usdc(Math.abs(v) < 1e-9 ? 0 : v)));
+        }
+        svg.append(el("line", { x1: sx(0), x2: sx(0), y1: T, y2: H - B, stroke: "#cfc6bd" }));
+        rows.forEach((r, i) => {
+          const y = T + i * rowH;
+          let pos = 0, neg = 0;
+          const nm = el("text", { x: L - 8, y: y + rowH / 2 + 3, "text-anchor": "end", class: "axis-label" }, trunc(r.label, 15));
+          nm.append(el("title", {}, r.label));
+          svg.append(nm);
+          parts(r).forEach((v, j) => {
+            const x0 = v >= 0 ? sx(pos) : sx(neg + v), wd = (Math.abs(v) / rng) * w;
+            v >= 0 ? (pos += v) : (neg += v);
+            if (wd < 0.5) return;
+            const fill = stacked ? COLORS[j % COLORS.length] : v >= 0 ? "#d9844c" : "#c8553d";
+            const bar = el("rect", { x: x0, y: y + 5, width: wd, height: rowH - 10, fill });
+            bar.append(el("title", {}, `${r.label}${stacked ? " · " + keys[j] : ""}: ${usd(v)}`));
+            svg.append(bar);
+            const t = fit(v, wd);
+            if (t) svg.append(el("text", { x: x0 + wd / 2, y: y + rowH / 2 + 3, "text-anchor": "middle", class: "dl", fill: stacked ? TXT[j % TXT.length] : "#fff" }, t));
+          });
+          svg.append(el("text", { x: sx(pos) + 5, y: y + rowH / 2 + 3, class: "dl", fill: "#29231f" }, usd(r.profit)));
+        });
+        c.append(svg);
+        if (stacked) keys.forEach((k, j) => { const s = document.createElement("span"); s.innerHTML = `<i style="background:${COLORS[j % COLORS.length]}"></i>`; s.append(k); lg.append(s); });
+      }
+
+      // GRAFIK 7 - Donut: tiap segmen = lingkaran bergaris tebal; stroke-dasharray mengatur panjang garis (= porsi).
+      function renderDonut(rows) {
+        const c = $("type-chart");
+        if (guard(c, rows, "store_type")) return;
+        const total = rows.reduce((s, r) => s + r.revenue, 0) || 1,
+          R = 70,
+          C = 2 * Math.PI * R;
+        const svg = el("svg", { viewBox: "0 0 200 200" });
+        let off = 0,
+          acc = 0;
+        rows.forEach((r, i) => {
+          const len = (r.revenue / total) * C,
+            frac = r.revenue / total,
+            col = COLORS[i % COLORS.length];
+          const seg = el("circle", {
+            cx: 100,
+            cy: 100,
+            r: R,
+            fill: "none",
+            stroke: col,
+            "stroke-width": 28,
+            "stroke-dasharray": `${len} ${C - len}`,
+            "stroke-dashoffset": -off,
+            transform: "rotate(-90 100 100)",
+          });
+          seg.append(el("title", {}, `${r.label}: ${usd(r.revenue)} (${pf(r.share)})`));
+          svg.append(seg);
+          if (frac >= 0.05) {
+            const a = (acc + frac / 2) * 2 * Math.PI - Math.PI / 2;
+            svg.append(
+              el(
+                "text",
+                {
+                  x: 100 + R * Math.cos(a),
+                  y: 100 + R * Math.sin(a) + 3,
+                  "text-anchor": "middle",
+                  class: "dl",
+                  fill: TXT[i % TXT.length],
+                },
+                pf(r.share),
+              ),
+            );
+          }
+          off += len;
+          acc += frac;
+        });
+        svg.append(
+          el("text", { x: 100, y: 96, "text-anchor": "middle", class: "axis-label" }, "Revenue"),
+          el(
+            "text",
+            { x: 100, y: 114, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#29231f" },
+            usd(total),
+          ),
+        );
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:10px";
+        svg.style.cssText = "width:180px;height:180px;flex:none";
+        wrap.append(svg);
+        const lg = document.createElement("div");
+        lg.style.cssText = "display:grid;gap:8px;font-size:12px;flex:1;min-width:140px";
+        rows.forEach((r, i) => {
+          const d = document.createElement("div");
+          d.innerHTML = `<i style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;background:${COLORS[i % COLORS.length]}"></i>`;
+          d.append(`${r.label} · ${pf(r.share)} · ${usd(r.revenue)}`);
+          lg.append(d);
+        });
+        wrap.append(lg);
+        c.append(wrap);
+      }
+
+      // GRAFIK 8 - Discount vs Profit. BATANG = SUM profit per level diskon, GARIS = AVERAGE profit per level diskon.
+      // Tanpa sumbu Y (skala batang dan garis berbeda jauh, jadi masing-masing memakai skalanya sendiri agar garis tidak
+      // jatuh ke dasar grafik). Nilainya dibaca dari label angka penuh. Sumbu X hanya berisi persentase diskon.
+      // Format angka: koma (,) = pemisah ribuan, titik (.) = desimal.
+      function renderDiscount(rows, corr) {
+        const c = $("disc-chart");
+        if (guard(c, rows, "discount")) return;
+        const W = wOf(c, 300), H = 400, L = 24, R = 24, T = 34, B = 32, w = W - L - R, h = H - T - B;
+        const maxS = Math.max(...rows.map((r) => r.profit), 0), minS = Math.min(...rows.map((r) => r.profit), 0), rngS = maxS - minS || 1;
+        const maxA = Math.max(...rows.map((r) => r.avg), 0), minA = Math.min(...rows.map((r) => r.avg), 0), rngA = maxA - minA || 1;
+        // Batang memakai ~64% tinggi bagian bawah; garis memakai pita di atasnya dengan skalanya sendiri (diberi bantalan 25%),
+        // sehingga garis tidak menimpa batang dan tidak jatuh ke dasar grafik meski angka sum-nya jauh lebih besar.
+        const avgs = rows.map((r) => r.avg), loA = Math.min(...avgs), hiA = Math.max(...avgs), padA = (hiA - loA || Math.abs(hiA) || 1) * 0.25;
+        const barH = h * 0.64, bandTop = T + h * 0.03, bandH = h * 0.27;
+        const y1 = (v) => T + h - ((v - minS) / rngS) * barH;
+        const y2 = (v) => bandTop + ((hiA + padA - v) / (hiA - loA + 2 * padA)) * bandH;
+        const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "line-chart" });
+        const slot = w / rows.length, bw = Math.min(slot * 0.55, 80), base = y1(0), pts = [];
+        svg.append(el("line", { x1: L, x2: W - R, y1: base, y2: base, stroke: "#cfc6bd" })); // garis dasar batang
+        rows.forEach((r, i) => {
+          const cx = L + i * slot + slot / 2, top = r.profit >= 0 ? y1(r.profit) : base, bh = Math.max(Math.abs(base - y1(r.profit)), 1);
+          const bar = el("rect", { x: cx - bw / 2, y: top, width: bw, height: bh, rx: 3, fill: r.profit >= 0 ? "#573b2d" : "#c8553d" });
+          bar.append(el("title", {}, `Discount ${r.label}\nSum profit ${usd2(r.profit)}\nAverage profit ${usd2(r.avg)}\nOrders ${nf.format(r.orders)}\nMargin ${pf(r.margin)}`));
+          svg.append(bar);
+          // Label SUM profit (angka penuh): mendatar di dalam batang jika muat; jika tidak diputar vertikal di dalam batang;
+          // jika batang terlalu pendek diputar vertikal di atas batang.
+          const full = usd2(r.profit), need = full.length * 5.6, rx = cx + 3;
+          if (r.profit >= 0 && need <= bw - 4 && bh >= 20) svg.append(el("text", { x: cx, y: base - 6, "text-anchor": "middle", class: "dl", fill: "#fff" }, full));
+          else if (r.profit >= 0 && bh >= need + 14) svg.append(el("text", { x: rx, y: base - 8, class: "dl", fill: "#fff", transform: `rotate(-90 ${rx} ${base - 8})` }, full));
+          else if (r.profit >= 0) svg.append(el("text", { x: rx, y: top - 6, class: "dl", fill: "#29231f", transform: `rotate(-90 ${rx} ${top - 6})` }, full));
+          else if (bh >= need + 14) svg.append(el("text", { x: rx, y: top + bh - 8, class: "dl", fill: "#fff", transform: `rotate(-90 ${rx} ${top + bh - 8})` }, full));
+          // Sumbu X: hanya persentase diskon (detail order/margin ada di tooltip).
+          svg.append(el("text", { x: cx, y: H - 10, "text-anchor": "middle", class: "axis-label", "font-weight": 700 }, r.label));
+          pts.push([cx, y2(r.avg), r]);
+        });
+        svg.append(el("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(" "), fill: "none", stroke: "#d9844c", "stroke-width": 2.5, "stroke-linejoin": "round" }));
+        pts.forEach(([x, y, r]) => {
+          const dot = el("circle", { cx: x, cy: y, r: 4.5, fill: "#fff", stroke: "#d9844c", "stroke-width": 2.5 });
+          dot.append(el("title", {}, `Discount ${r.label}: average profit ${usd2(r.avg)}`));
+          svg.append(dot, el("text", { x, y: y - 10, "text-anchor": "middle", class: "dl halo", fill: "#c26a30" }, usd2(r.avg)));
+        });
+        c.append(svg);
+      }
+
+      /* ===== Revenue by City: area gradasi (treemap) ===== */
+      // Algoritma 'squarified treemap': membagi area W x H menjadi kotak-kotak yang luasnya sebanding nilai, diusahakan mendekati persegi.
+      function treemap(items, W, H) {
+        const total = items.reduce((t, i) => t + i.v, 0) || 1,
+          out = [];
+        let rest = items.map((i) => ({ ...i, a: (i.v / total) * W * H })),
+          x = 0,
+          y = 0,
+          w = W,
+          h = H;
+        const worst = (row, side) => {
+          const s = row.reduce((t, i) => t + i.a, 0),
+            mx = Math.max(...row.map((i) => i.a)),
+            mn = Math.min(...row.map((i) => i.a));
+          return Math.max((side * side * mx) / (s * s), (s * s) / (side * side * mn));
+        };
+        while (rest.length) {
+          const side = Math.min(w, h);
+          let row = [rest[0]],
+            i = 1;
+          while (i < rest.length && worst([...row, rest[i]], side) <= worst(row, side)) {
+            row.push(rest[i]);
+            i++;
+          }
+          const s = row.reduce((t, r) => t + r.a, 0);
+          if (w >= h) {
+            const cw = s / h;
+            let yy = y;
+            row.forEach((r) => {
+              const rh = r.a / cw;
+              out.push({ ...r, x, y: yy, w: cw, h: rh });
+              yy += rh;
+            });
+            x += cw;
+            w -= cw;
+          } else {
+            const ch = s / w;
+            let xx = x;
+            row.forEach((r) => {
+              const rw = r.a / ch;
+              out.push({ ...r, x: xx, y, w: rw, h: ch });
+              xx += rw;
+            });
+            y += ch;
+            h -= ch;
+          }
+          rest = rest.slice(row.length);
+        }
+        return out;
+      }
+      // GRAFIK 5 - Revenue per kota: tiap kota = satu area (treemap). Luas DAN kegelapan warna mengikuti revenue.
+      // Keterangan warna hanya berupa skala gradasi (tanpa legend per kota). Label di dalam kotak menyesuaikan ukuran kotak.
+      function renderMap(rows) {
+        const c = $("map-chart"), note = $("map-note");
+        note.textContent = "";
+        if (guard(c, rows, "city")) return;
+        const shown = rows.slice(0, 20), vals = shown.map((r) => r.revenue), vmax = Math.max(...vals), vmin = Math.min(...vals);
+        const norm = (v) => (vmax === vmin ? 1 : 0.2 + (0.8 * (v - vmin)) / (vmax - vmin));
+        const color = (v) => mix("#f4d2a4", "#3b2216", norm(v));
+        const W = wOf(c, 280), H = 340;
+        const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "map-svg" });
+        treemap(shown.map((r) => ({ ...r, v: Math.max(r.revenue, 0.0001) })), W, H).forEach((r) => {
+          const rect = el("rect", { x: r.x, y: r.y, width: r.w, height: r.h, fill: color(r.revenue), stroke: "#fff", "stroke-width": 2, rx: 3 });
+          rect.append(el("title", {}, `${r.label}${r.country ? ", " + r.country : ""}\nRevenue ${usd(r.revenue)} (${pf(r.share)})`));
+          svg.append(rect);
+          const fg = norm(r.revenue) > 0.55 ? "#fff" : "#29231f", cx = r.x + r.w / 2, cy = r.y + r.h / 2, name = trunc(r.label, Math.floor((r.w - 8) / 6.2));
+          const txt = (dy, s, extra = {}) => svg.append(el("text", { x: cx, y: cy + dy, "text-anchor": "middle", class: "dl", fill: fg, ...extra }, s));
+          if (r.w >= 70 && r.h >= 44) { txt(-6, name, { "font-size": 11 }); txt(8, fit(r.revenue, r.w - 6)); txt(20, pf(r.share), { "fill-opacity": 0.8 }); }
+          else if (r.w >= 54 && r.h >= 30) { txt(-2, name, { "font-size": 10 }); txt(10, fit(r.revenue, r.w - 6)); }
+          else if (r.w >= 34 && r.h >= 16) txt(3, name, { "font-size": 9 });
+        });
+        c.append(svg);
+        const sc = document.createElement("div");
+        sc.className = "scale";
+        sc.innerHTML = `<span>${usd(vmin)}</span><div></div><span>${usd(vmax)}</span>`;
+        c.append(sc);
+      }
+
+      // ===== Slicer PILIHAN GANDA =====
+      // msState[key] = daftar nilai yang dicentang. Daftar KOSONG berarti 'All' (tanpa filter).
+      // Nilai dikirim ke server sebagai ?category=Dark&category=Milk (parameter yang sama diulang).
+      const msState = {};
+      // Teks pada tombol slicer: 'All', satu/dua nama, atau '3 selected'.
+      const msLabel = (key) => {
+        const s = msState[key] || [];
+        return !s.length ? "All" : s.length <= 2 ? s.join(", ") : `${s.length} selected`;
+      };
+      // Sinkronkan teks tombol dan tanda centang dengan msState.
+      function msRefresh(key) {
+        const root = $(`ms-${key}`), sel = msState[key] || [];
+        const t = root.querySelector(".ms-text");
+        t.textContent = msLabel(key);
+        t.title = sel.join(", ");
+        root.querySelectorAll(".ms-item input").forEach((cb) => {
+          cb.checked = cb.value === "__all__" ? !sel.length : sel.includes(cb.value);
+        });
+      }
+      // Isi daftar pilihan dari data server (dibangun ulang hanya jika daftarnya berubah); sembunyikan slicer bila kolomnya tidak ada.
+      function fillOptions(key, values) {
+        const root = $(`ms-${key}`);
+        if (values == null) {
+          root.style.display = "none";
+          return;
+        }
+        msState[key] = (msState[key] || []).filter((v) => values.includes(v)); // buang pilihan yang sudah tidak ada
+        const panel = root.querySelector(".ms-panel"), sig = values.length + "|" + values.join("|");
+        if (panel.dataset.sig !== sig) {
+          panel.dataset.sig = sig;
+          panel.replaceChildren();
+          if (values.length > 8) {
+            const q = document.createElement("input");
+            q.type = "search";
+            q.className = "ms-search";
+            q.placeholder = "Search…";
+            q.addEventListener("input", () => {
+              const term = q.value.trim().toLowerCase();
+              panel.querySelectorAll(".ms-item").forEach((l) => (l.style.display = l.textContent.toLowerCase().includes(term) ? "" : "none"));
+            });
+            panel.append(q);
+          }
+          [["__all__", "All"], ...values.map((v) => [v, v])].forEach(([value, text]) => {
+            const l = document.createElement("label"), cb = document.createElement("input"), sp = document.createElement("span");
+            l.className = "ms-item";
+            cb.type = "checkbox";
+            cb.value = value;
+            sp.textContent = text;
+            l.append(cb, sp);
+            panel.append(l);
+          });
+        }
+        msRefresh(key);
+      }
+      // Pasang perilaku slicer sekali saja: buka/tutup panel, centang/hapus centang, tutup saat klik di luar atau tekan Escape.
+      function initMultiSelect(key) {
+        const root = $(`ms-${key}`), panel = root.querySelector(".ms-panel");
+        root.querySelector(".ms-btn").addEventListener("click", () => {
+          const open = !root.classList.contains("open");
+          SLICERS.forEach((k) => $(`ms-${k}`).classList.remove("open")); // hanya satu panel terbuka
+          root.classList.toggle("open", open);
+        });
+        panel.addEventListener("change", (e) => {
+          const cb = e.target;
+          if (cb.type !== "checkbox") return;
+          if (cb.value === "__all__") msState[key] = []; // 'All' = hapus semua pilihan
+          else {
+            const set = new Set(msState[key] || []);
+            cb.checked ? set.add(cb.value) : set.delete(cb.value);
+            msState[key] = [...set];
+          }
+          msRefresh(key);
+          schedule();
+        });
+      }
+      // Menggambar ulang SEMUA grafik dari satu paket data. Dipanggil setelah data baru datang atau layar diubah ukurannya.
+      function paintAll(data) {
+        const tok = ++paintToken;
+        renderKpis(data.totals);
+        renderInsights(data.insights);
+        renderLine(data.monthly);
+        renderVBar("category-chart", data.categories, "profit", "#60856c", "category");
+        renderLoyalty(data.loyalty);
+        renderStores(data.stores, data.store_keys);
+        renderDonut(data.store_types);
+        renderVBar("age-chart", data.ages, "revenue", "#d9844c", "age");
+        renderDiscount(data.discount, data.discount_corr);
+        renderMap(data.cities);
+      }
+      // Tampilkan/sembunyikan banner merah berisi pesan error.
+      function banner(text) {
+        const b = $("banner");
+        b.textContent = text || "";
+        b.style.display = text ? "block" : "none";
+      }
+      // Ambil data dari server (fetch) lalu gambar. 'async/await' = menunggu jawaban jaringan tanpa membekukan halaman.
+      // try/catch/finally = jalankan; jika error tangani di catch; finally selalu dijalankan di akhir.
+      async function loadDashboard() {
+        const id = ++activeRequest,
+          main = document.querySelector("main"),
+          status = $("record-count");
+        status.textContent = "Memuat data…";
+        status.classList.remove("error");
+        main.classList.add("loading");
+        const params = new URLSearchParams();
+        SLICERS.forEach((k) => (msState[k] || []).forEach((v) => params.append(k, v))); // params.append = ulangi nama yang sama untuk tiap pilihan
+        params.set("date_from", $("date_from").value);
+        params.set("date_to", $("date_to").value);
+        try {
+          const res = await fetch(`/api/dashboard?${params}`),
+            data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Gagal memuat data dashboard.");
+          if (id !== activeRequest) return;
+          // Server lama (tanpa slicer pilihan ganda & insight Inggris) -> beri tahu pengguna agar mengganti file dan menjalankan ulang.
+          banner(
+            (data.meta.server_version || 0) < 6
+              ? "dashboard_server.py yang sedang berjalan masih VERSI LAMA: slicer pilihan ganda dan insight bahasa Inggris tidak aktif. Ganti file dengan versi terbaru, hentikan server (Ctrl+C), lalu jalankan ulang."
+              : "",
+          );
+          SLICERS.forEach((k) => fillOptions(k, data.options[k]));
+          if (firstLoad) {
+            $("date_from").min = $("date_to").min = data.meta.date_min;
+            $("date_from").max = $("date_to").max = data.meta.date_max;
+            firstLoad = false;
+          }
+          lastData = data;
+          paintAll(data);
+          const m = data.monthly;
+          // Periode ditulis per tahun: '2023-2024' (atau '2023' bila hanya satu tahun).
+          const y0 = m.length ? m[0].label.slice(0, 4) : "", y1 = m.length ? m[m.length - 1].label.slice(0, 4) : "";
+          $("period-tag").textContent = !m.length ? "Tidak ada periode" : y0 === y1 ? y0 : `${y0}-${y1}`;
+          // Catatan kecil di baris slicer: hanya muncul bila ada baris data yang dibuang (tanggal/angka tidak valid).
+          status.textContent = data.meta.dropped ? `${nf.format(data.meta.dropped)} rows dropped (invalid date/number)` : "";
+        } catch (e) {
+          if (id !== activeRequest) return;
+          status.textContent = "Gagal memuat";
+          status.classList.add("error");
+          banner(
+            e instanceof TypeError
+              ? "Tidak bisa terhubung ke server. Pastikan 'python dashboard_server.py' sedang berjalan, lalu buka http://127.0.0.1:8000 (jangan klik dua kali file HTML)."
+              : "Server melaporkan error: " + e.message,
+          );
+        } finally {
+          if (id === activeRequest) main.classList.remove("loading");
+        }
+      }
+      // Debounce: tunda 150 ms setelah filter berubah, sehingga perubahan beruntun hanya memicu satu permintaan.
+      const schedule = () => {
+        clearTimeout(timer);
+        timer = setTimeout(loadDashboard, 150);
+      };
+      // Tanggal: setiap perubahan memanggil schedule. Slicer pilihan ganda dipasang lewat initMultiSelect.
+      ["date_from", "date_to"].forEach((i) => $(i).addEventListener("change", schedule));
+      SLICERS.forEach(initMultiSelect);
+      // Tutup panel slicer saat klik di luar atau tekan Escape.
+      document.addEventListener("click", (e) => SLICERS.forEach((k) => !$(`ms-${k}`).contains(e.target) && $(`ms-${k}`).classList.remove("open")));
+      document.addEventListener("keydown", (e) => e.key === "Escape" && SLICERS.forEach((k) => $(`ms-${k}`).classList.remove("open")));
+      // Tombol Reset: kosongkan semua pilihan slicer ('All') dan tanggal, lalu muat ulang data.
+      $("reset").addEventListener("click", () => {
+        SLICERS.forEach((k) => {
+          msState[k] = [];
+          msRefresh(k);
+        });
+        $("date_from").value = $("date_to").value = "";
+        loadDashboard();
+      });
+      // Saat ukuran jendela berubah, gambar ulang grafik (tanpa meminta data lagi) agar ukurannya pas.
+      window.addEventListener("resize", () => {
+        clearTimeout(rt);
+        rt = setTimeout(() => lastData && paintAll(lastData), 200);
+      });
+      // Jika halaman dibuka langsung dari file, fetch tidak bisa jalan: tampilkan petunjuk. Selain itu langsung muat data.
+      if (location.protocol === "file:")
+        banner(
+          "Halaman dibuka langsung dari file. Jalankan 'python dashboard_server.py' lalu buka http://127.0.0.1:8000 di browser.",
+        );
+      else loadDashboard();
+    </script>
+  </body>
+</html>
