@@ -7,6 +7,7 @@ Alur: browser meminta /api/dashboard?filter... -> build() menghitung angka dari 
 -> dashboard.html menggambar grafiknya.
 """
 
+import gzip
 import json
 import math
 import re
@@ -21,7 +22,20 @@ import pandas as pd
 # Path(__file__) = lokasi file ini; .resolve().parent = foldernya.
 # CSV dan dashboard.html dicari di folder yang sama dengan file ini.
 ROOT = Path(__file__).resolve().parent
-DATA_FILE = ROOT / "sample_data_cleaned.csv"
+# Server mencari file data di folder project dengan urutan ini (yang pertama ditemukan dipakai):
+#   1) CSV lengkap  2) CSV terkompres (.gz; pandas membacanya otomatis)  3) contoh data kecil untuk demo di GitHub.
+DATA_CANDIDATES = ["sales_data_cleaned.csv", "sales_data_cleaned.csv.gz", "sales_sample.csv.gz"]
+
+
+def find_data_file():
+    """Kembalikan path file data pertama yang ada di folder project, atau None bila tidak ada satu pun."""
+    for name in DATA_CANDIDATES:
+        if (ROOT / name).is_file():
+            return ROOT / name
+    return None
+
+
+DATA_FILE = find_data_file()
 HOST, PORT = "127.0.0.1", 8000
 # Nomor versi server. Dikirim ke browser; jika dashboard.html mendapat versi lebih kecil dari yang dibutuhkan,
 # halaman menampilkan banner 'server masih versi lama' (mencegah file lama & baru tercampur).
@@ -95,7 +109,9 @@ def load():
         # Sudah pernah dibaca? Langsung pakai, tidak perlu membaca ulang.
         if _data is not None:
             return _data
-        with open(DATA_FILE, encoding="utf-8-sig") as fh:
+        # File .gz harus dibuka dengan gzip.open (mode 'rt' = baca sebagai teks); file biasa dengan open.
+        opener = gzip.open if DATA_FILE.suffix == ".gz" else open
+        with opener(DATA_FILE, "rt", encoding="utf-8-sig") as fh:
             head = fh.readline()
         # Tebak pemisah kolom dari baris header: titik koma (;) atau koma (,).
         sep = ";" if head.count(";") >= head.count(",") else ","
@@ -539,6 +555,7 @@ def build(f):
             "date_max": _meta["date_max"],
             "dropped": _meta["dropped"],
             "server_version": SERVER_VERSION,
+            "is_sample": "sample" in DATA_FILE.name,
         },
     }
     # Bersihkan NaN agar JSON valid.
@@ -598,8 +615,12 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     """Titik awal program: cek file, baca data, nyalakan server."""
-    if not DATA_FILE.is_file():
-        raise FileNotFoundError("sales_data_cleaned.csv tidak ditemukan di folder project.")
+    if DATA_FILE is None:
+        raise FileNotFoundError(
+            "File data tidak ditemukan. Letakkan sales_data_cleaned.csv (atau .csv.gz / sales_sample.csv.gz) "
+            "di folder yang sama dengan dashboard_server.py. Lihat README.md."
+        )
+    print(f"File data: {DATA_FILE.name}" + ("  [CONTOH DATA - bukan data lengkap]" if "sample" in DATA_FILE.name else ""))
     print("Membaca CSV... (data besar bisa butuh beberapa detik)")
     load()
     print(f"Baris dibuang karena tanggal/angka tidak valid: {_meta['dropped']}")
