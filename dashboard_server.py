@@ -24,7 +24,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent
 # Server mencari file data di folder project dengan urutan ini (yang pertama ditemukan dipakai):
 #   1) CSV lengkap  2) CSV terkompres (.gz; pandas membacanya otomatis)  3) contoh data kecil untuk demo di GitHub.
-DATA_CANDIDATES = ["sales_data_cleaned.csv", "sales_data_cleaned.csv.gz", "sales_sample.csv.gz"]
+DATA_CANDIDATES = ["sample_data_cleaned.csv", "sample_data_cleaned.csv.gz", "sample.csv.gz"]
 
 
 def find_data_file():
