@@ -831,12 +831,12 @@
           <strong>Created by</strong>
           <span class="creator-name">Faiz Mustafid Amna</span>
           <div class="creator-links">
-            <a href="https://www.linkedin.com/in/your-username" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-            <a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a href="https://medium.com/@your-username" target="_blank" rel="noopener noreferrer">Medium</a>
+            <a href="https://www.linkedin.com/in/faizmustafidamna" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://github.com/mstafid" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://medium.com/@mstafid" target="_blank" rel="noopener noreferrer">Medium</a>
           </div>
-          <a class="contact" href="mailto:your.email@example.com">✉ your.email@example.com</a>
-          <a class="contact" href="tel:+6281234567890">☎ +62 812-3456-7890</a>
+          <a class="contact" href="mailto:amnamustafidfaiz@gmail.com">✉ amnamustafidfaiz@gmail.com</a>
+          <a class="contact" href="tel:+6281234567890">☎ +62 813-2005-8759</a>
         </div>
       </aside>
       <!-- Area konten utama. -->
@@ -1698,11 +1698,7 @@
           const y0 = m.length ? m[0].label.slice(0, 4) : "", y1 = m.length ? m[m.length - 1].label.slice(0, 4) : "";
           $("period-tag").textContent = !m.length ? "Tidak ada periode" : y0 === y1 ? y0 : `${y0}-${y1}`;
           // Catatan kecil di baris slicer: hanya muncul bila ada baris data yang dibuang (tanggal/angka tidak valid).
-          status.textContent = data.meta.is_sample
-            ? "Showing SAMPLE data (see README to use the full dataset)"
-            : data.meta.dropped
-              ? `${nf.format(data.meta.dropped)} rows dropped (invalid date/number)`
-              : "";
+          status.textContent = data.meta.dropped ? `${nf.format(data.meta.dropped)} rows dropped (invalid date/number)` : "";
         } catch (e) {
           if (id !== activeRequest) return;
           status.textContent = "Gagal memuat";
